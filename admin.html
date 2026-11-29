@@ -33,15 +33,24 @@
     .lock-card {
       background: #FFF; border: 1.5px solid var(--gold); border-radius: 16px; padding: 2rem; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 12px 30px rgba(74, 16, 16, 0.08);
     }
+    .lock-logo {
+      width: 92px; height: 92px; object-fit: contain; border-radius: 50%; border: 2px solid var(--gold); margin: 0 auto 0.75rem; display: block; background: #FFFDF9;
+    }
     .lock-card h2 { font-family: 'Cinzel', serif; color: var(--maroon); margin-bottom: 0.4rem; }
     .lock-card p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem; }
     .lock-card input { width: 100%; padding: 0.7rem; border: 1px solid var(--border-subtle); border-radius: 8px; margin-bottom: 0.85rem; font-size: 0.95rem; }
     .forgot-link { display: block; margin-top: 0.75rem; font-size: 0.82rem; color: var(--maroon); text-decoration: underline; cursor: pointer; }
 
     header {
-      background: var(--maroon-dark); color: #FFF; padding: 1.25rem 1.5rem; border-bottom: 2px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+      background: var(--maroon-dark); color: #FFF; padding: 1rem 1.5rem; border-bottom: 2px solid var(--gold); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
     }
-    header h1 { font-family: 'Cinzel', serif; font-size: 1.35rem; color: #F8E2A2; }
+    .header-brand {
+      display: flex; align-items: center; gap: 0.85rem;
+    }
+    .header-logo {
+      width: 48px; height: 48px; object-fit: contain; border-radius: 50%; border: 1.5px solid var(--gold); background: #FFFDF9; flex-shrink: 0;
+    }
+    header h1 { font-family: 'Cinzel', serif; font-size: 1.25rem; color: #F8E2A2; }
     .store-link { color: #FFF; text-decoration: none; font-size: 0.85rem; border: 1px solid var(--gold); padding: 0.4rem 0.9rem; border-radius: 999px; }
 
     .nav-tabs {
@@ -117,7 +126,8 @@
 
   <div class="lock-screen" id="lockScreen">
     <div class="lock-card">
-      <h2>॥ श्री ॥ Owner Access</h2>
+      <img src="logo.jpg" alt="Shree Homemade Food Logo" class="lock-logo" onerror="this.src='logo.jpg.jpeg'" />
+      <h2>Owner Access</h2>
       <p>Shree Homemade Food Dashboard</p>
       <input type="text" id="adminUser" placeholder="Username (default: admin)" style="margin-bottom:0.6rem;" />
       <input type="password" id="adminPassInput" placeholder="Password (default: shree123)" onkeydown="if(event.key==='Enter') unlockDashboard()" />
@@ -127,7 +137,10 @@
   </div>
 
   <header>
-    <h1>॥ श्री ॥ SHREE HOMEMADE FOOD — OWNER PANEL</h1>
+    <div class="header-brand">
+      <img src="logo.jpg" alt="Shree Homemade Food Logo" class="header-logo" onerror="this.src='logo.jpg.jpeg'" />
+      <h1>SHREE HOMEMADE FOOD — OWNER PANEL</h1>
+    </div>
     <a href="index.html" class="store-link" target="_blank">&larr; View Customer Website</a>
   </header>
 
@@ -191,7 +204,7 @@
               <label>Sold By *</label>
               <select id="newItemUnitType">
                 <option value="weight">Weight (250g packs & multiples)</option>
-                <option value="piece">Pieces (1, 5, 11, 21 pcs)</option>
+                <option value="piece">Pieces (Min. 5 pcs, multiples of 1)</option>
               </select>
             </div>
             <div class="form-group">
@@ -350,7 +363,6 @@
       }).join("") + `</div>`;
     }
 
-    // Text WhatsApp Bill Generator
     function sendWhatsAppBill(orderId) {
       const orders = getOrders();
       const products = getProducts();
@@ -377,9 +389,8 @@
       }).join("\n\n");
 
       const cleanPhone = ord.customerPhone.replace(/\D/g, "");
-      const billText = 
-`॥ श्री ॥
-*SHREE HOMEMADE FOOD — INVOICE*
+      const billText =
+`*SHREE HOMEMADE FOOD — INVOICE*
 Order ID: *${ord.orderId}*
 -----------------------------
 *Customer:* ${ord.customerName}
@@ -392,7 +403,7 @@ ${itemLines}
 *GRAND TOTAL: ₹${Math.round(grandTotal)}*
 ${ord.specs ? `\n*Note:* ${ord.specs}` : ""}
 -----------------------------
-Thank you for choosing Shree Homemade Food! 🌸`;
+Thank you for choosing Shree Homemade Food!`;
 
       window.open(`https://wa.me/91${cleanPhone}?text=${encodeURIComponent(billText)}`, "_blank");
     }
