@@ -109,8 +109,9 @@
 
     .product-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
       gap: 1.75rem;
+      align-items: start;
     }
 
     .product-card {
@@ -182,22 +183,43 @@
       font-weight: 500;
     }
 
-    .controls-row {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.65rem;
-      margin-bottom: 1rem;
-      margin-top: auto;
+    .packs-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
     }
 
-    .control-group label {
-      display: block;
-      font-size: 0.72rem;
+    .pack-box {
+      background: #FFFDF9;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+
+    .pack-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+    }
+
+    .pack-box-label {
+      font-size: 0.74rem;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.6px;
       color: var(--text-muted);
-      margin-bottom: 0.25rem;
+      font-weight: 700;
+    }
+
+    .remove-pack-btn {
+      background: none;
+      border: none;
+      color: #B42318;
+      font-size: 0.76rem;
       font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
     }
 
     .qty-stepper {
@@ -205,15 +227,16 @@
       align-items: center;
       border: 1px solid var(--border-subtle);
       border-radius: 8px;
-      background: #FFFDF9;
+      background: #FFFFFF;
       overflow: hidden;
+      margin-bottom: 0.6rem;
     }
 
     .qty-stepper button {
       background: none;
       border: none;
       width: 38px;
-      height: 38px;
+      height: 36px;
       font-size: 1.1rem;
       color: var(--maroon);
       cursor: pointer;
@@ -231,19 +254,38 @@
 
     .add-btn {
       width: 100%;
-      padding: 0.7rem;
+      padding: 0.65rem;
       background: var(--maroon);
       color: #FFF;
       border: none;
       border-radius: 8px;
       font-family: inherit;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s ease;
     }
 
     .add-btn:hover { background: var(--maroon-dark); }
+    .add-btn.added { background: #1F7A4C; }
+
+    .add-more-pack-btn {
+      width: 100%;
+      padding: 0.55rem;
+      background: #FFFDF9;
+      color: var(--maroon);
+      border: 1.5px dashed var(--gold);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .add-more-pack-btn:hover {
+      background: #FBF3DF;
+    }
 
     .floating-cart-bar {
       position: fixed;
@@ -372,7 +414,6 @@
 <body>
 
   <header>
-    <!-- Points directly to logo.jpg.jpeg as named in repo -->
     <img src="logo.jpg.jpeg" alt="Shree Homemade Food Logo" class="brand-logo-img" onerror="this.src='logo.jpg'" />
     <h1>SHREE HOMEMADE FOOD</h1>
     <p class="tagline">Quality is Our Identity</p>
@@ -493,9 +534,20 @@
 
     let products = getProducts();
     let currentCategory = "All";
-    let packCounts = {};
+    // Stores array of pack values per product, e.g. { p1: [250, 500] }
+    let productPacks = {};
     let cart = [];
     let deliveryMethod = "Porter";
+
+    function getDefaultPackValue(product) {
+      return product && product.unitType === "piece" ? 5 : 250;
+    }
+
+    function ensureProductPacks(product) {
+      if (!productPacks[product.id] || productPacks[product.id].length === 0) {
+        productPacks[product.id] = [getDefaultPackValue(product)];
+      }
+    }
 
     function formatGrams(grams) {
       if (grams >= 1000) {
@@ -503,6 +555,10 @@
         return Number.isInteger(kg) ? `${kg} kg` : `${kg.toFixed(2).replace(/\.?0+$/, '')} kg`;
       }
       return `${grams}g`;
+    }
+
+    function formatPackAmount(product, amount) {
+      return product.unitType === "piece" ? `${amount} pcs` : formatGrams(amount);
     }
 
     function renderProducts() {
@@ -513,17 +569,35 @@
       const filtered = currentCategory === "All" ? products : products.filter(p => p.category === currentCategory);
 
       filtered.forEach(product => {
+        ensureProductPacks(product);
         const isPiece = product.unitType === "piece";
-        
-        if (!packCounts[product.id]) {
-          packCounts[product.id] = isPiece ? 5 : 250;
-        }
-
-        const currentVal = packCounts[product.id];
         const stepVal = isPiece ? 1 : 250;
         const minVal = isPiece ? 5 : 250;
-
         const rateText = isPiece ? `₹${product.price} / piece (Min. 5)` : `₹${product.price} / kg`;
+
+        const packsHtml = productPacks[product.id].map((val, packIndex) => {
+          const packTitle = isPiece
+            ? `Pack ${packIndex + 1} (Pieces)`
+            : `Pack ${packIndex + 1} (Select Weight)`;
+          const removeBtnHtml = packIndex > 0
+            ? `<button type="button" class="remove-pack-btn" onclick="removePackRow('${product.id}', ${packIndex})">Remove</button>`
+            : "";
+
+          return `
+            <div class="pack-box">
+              <div class="pack-box-header">
+                <span class="pack-box-label">${packTitle}</span>
+                ${removeBtnHtml}
+              </div>
+              <div class="qty-stepper">
+                <button type="button" onclick="changePackValue('${product.id}', ${packIndex}, -${stepVal}, ${minVal})">&minus;</button>
+                <span id="val-${product.id}-${packIndex}">${formatPackAmount(product, val)}</span>
+                <button type="button" onclick="changePackValue('${product.id}', ${packIndex}, ${stepVal}, ${minVal})">+</button>
+              </div>
+              <button type="button" class="add-btn" id="add-btn-${product.id}-${packIndex}" onclick="addSinglePackToCart('${product.id}', ${packIndex})">+ Add to Order</button>
+            </div>
+          `;
+        }).join("");
 
         const card = document.createElement("div");
         card.className = "product-card";
@@ -535,17 +609,10 @@
           <div class="product-body">
             <h3 class="product-title">${product.name}</h3>
             <div class="product-rate">${rateText}</div>
-            <div class="controls-row">
-              <div class="control-group">
-                <label>${isPiece ? "Select Quantity (Pieces)" : "Select Weight"}</label>
-                <div class="qty-stepper">
-                  <button type="button" onclick="changePackSize('${product.id}', -${stepVal}, ${minVal})">&minus;</button>
-                  <span id="count-${product.id}">${isPiece ? currentVal + ' pcs' : formatGrams(currentVal)}</span>
-                  <button type="button" onclick="changePackSize('${product.id}', ${stepVal}, ${minVal})">+</button>
-                </div>
-              </div>
+            <div class="packs-stack" id="packs-stack-${product.id}">
+              ${packsHtml}
             </div>
-            <button type="button" class="add-btn" onclick="addToCart('${product.id}')">+ Add to Order</button>
+            <button type="button" class="add-more-pack-btn" onclick="addPackRow('${product.id}')">+ Add Another Pack</button>
           </div>
         `;
         grid.appendChild(card);
@@ -559,40 +626,64 @@
       renderProducts();
     }
 
-    function changePackSize(productId, delta, minVal) {
-      const next = (packCounts[productId] || minVal) + delta;
-      if (next < minVal) return;
-      packCounts[productId] = next;
-      
+    function addPackRow(productId) {
       const product = products.find(p => p.id === productId);
-      const isPiece = product && product.unitType === "piece";
-      
-      document.getElementById(`count-${productId}`).textContent = isPiece ? next + ' pcs' : formatGrams(next);
+      if (!product) return;
+      ensureProductPacks(product);
+      productPacks[productId].push(getDefaultPackValue(product));
+      renderProducts();
     }
 
-    function addToCart(productId) {
+    function removePackRow(productId, packIndex) {
       const product = products.find(p => p.id === productId);
-      const amountValue = packCounts[productId] || (product.unitType === 'piece' ? 5 : 250);
-      const isPiece = product.unitType === "piece";
+      if (!product || !productPacks[productId] || packIndex === 0) return;
+      productPacks[productId].splice(packIndex, 1);
+      renderProducts();
+    }
+
+    function changePackValue(productId, packIndex, delta, minVal) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+      ensureProductPacks(product);
+      const next = (productPacks[productId][packIndex] || minVal) + delta;
+      if (next < minVal) return;
+      productPacks[productId][packIndex] = next;
+      document.getElementById(`val-${productId}-${packIndex}`).textContent = formatPackAmount(product, next);
+    }
+
+    function addSinglePackToCart(productId, packIndex) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+      ensureProductPacks(product);
+      const amountValue = productPacks[productId][packIndex] || getDefaultPackValue(product);
 
       const existing = cart.find(item => item.id === productId && item.packSize === amountValue);
       if (existing) {
         existing.packs += 1;
         existing.totalAmount = existing.packs * existing.packSize;
       } else {
-        cart.push({ 
-          id: product.id, 
-          name: product.name, 
-          unitType: product.unitType, 
-          packSize: amountValue, 
-          packs: 1, 
-          totalAmount: amountValue 
+        cart.push({
+          id: product.id,
+          name: product.name,
+          unitType: product.unitType,
+          packSize: amountValue,
+          packs: 1,
+          totalAmount: amountValue
         });
       }
 
-      packCounts[productId] = isPiece ? 5 : 250;
-      document.getElementById(`count-${productId}`).textContent = isPiece ? '5 pcs' : '250g';
       updateCartBar();
+
+      const btn = document.getElementById(`add-btn-${productId}-${packIndex}`);
+      if (btn) {
+        const originalText = btn.textContent;
+        btn.textContent = "✓ Added to Order";
+        btn.classList.add("added");
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.classList.remove("added");
+        }, 900);
+      }
     }
 
     function updateCartBar() {
@@ -606,7 +697,7 @@
       const totalGrams = cart.filter(item => item.unitType === "weight").reduce((sum, item) => sum + item.totalAmount, 0);
       const totalPieces = cart.filter(item => item.unitType === "piece").reduce((sum, item) => sum + item.totalAmount, 0);
 
-      document.getElementById("cartCountLabel").textContent = `${totalItems} Item Group(s) in Order`;
+      document.getElementById("cartCountLabel").textContent = `${totalItems} Pack${totalItems > 1 ? "s" : ""} in Order`;
       let parts = [];
       if (totalGrams > 0) parts.push(`Snacks/Sweets: ${formatGrams(totalGrams)}`);
       if (totalPieces > 0) parts.push(`Modak: ${totalPieces} pcs`);
@@ -626,12 +717,13 @@
       const list = document.getElementById("cartItemsList");
       if (cart.length === 0) { closeCheckout(); return; }
       list.innerHTML = cart.map((item, idx) => {
-        const sizeLabel = item.unitType === "piece" ? `${item.totalAmount} pcs` : formatGrams(item.totalAmount);
+        const sizeLabel = item.unitType === "piece" ? `${item.packSize} pc` : formatGrams(item.packSize);
+        const totalLabel = item.unitType === "piece" ? `${item.totalAmount} pcs` : formatGrams(item.totalAmount);
         return `
           <div class="cart-item-row">
             <div>
               <strong>${item.name}</strong><br/>
-              <small style="color: var(--text-muted);">Quantity: <strong>${sizeLabel}</strong></small>
+              <small style="color: var(--text-muted);">${item.packs} pack(s) × ${sizeLabel} = <strong>${totalLabel}</strong></small>
             </div>
             <button type="button" class="remove-item-btn" onclick="removeCartItem(${idx})">Remove</button>
           </div>
@@ -651,7 +743,7 @@
       document.getElementById("optPickup").classList.toggle("active", method === "Self Pickup");
       const note = document.getElementById("deliveryNote");
       if (method === "Porter") {
-        note.innerHTML = `<strong>Porter Delivery Selected:</strong> After submitting, please send your drop address on our WhatsApp number (<strong>9925481218</strong>).`;
+        note.innerHTML = `<strong>Porter Delivery Selected:</strong> After submitting, please share your exact drop location / address directly on our WhatsApp number (<strong>9925481218</strong>).`;
       } else {
         note.innerHTML = `<strong>Self Pickup Selected:</strong> After submitting, we will send our pickup address to your WhatsApp number.`;
       }
@@ -675,8 +767,9 @@
       localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(existingOrders));
 
       const itemLines = cart.map((item, i) => {
+        const sizeLabel = item.unitType === "piece" ? `${item.packSize} pc` : formatGrams(item.packSize);
         const totalLabel = item.unitType === "piece" ? `${item.totalAmount} pcs` : formatGrams(item.totalAmount);
-        return `${i + 1}. ${item.name} — ${totalLabel}`;
+        return `${i + 1}. ${item.name} — ${item.packs} pack(s) of ${sizeLabel} (Total: ${totalLabel})`;
       }).join("\n");
 
       const deliveryInstruction = deliveryMethod === "Porter" ? "Delivery: Porter (I am sending my delivery address below)" : "Delivery: Self Pickup (Please share your pickup address on my number)";
